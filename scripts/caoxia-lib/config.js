@@ -96,7 +96,12 @@ var CFG = {
 
     // ★ 调试开关：由 caoxia-run-debug.js 打开，生产版保持 false（零开销）
     //   true = 全程录屏 + 关键步骤截图 → /sdcard/脚本/diag/
-    debug: false
+    debug: false,
+
+    // ---- 收尾 ----
+    // 跑完后等待多久再恢复自动息屏（毫秒）。给录屏/截图落盘留时间。
+    // 设为 0 = 立即恢复熄屏设置。
+    screenOffDelayMs: 3000
 };
 
 // =============== 调试录制配置（仅 CFG.debug = true 时生效）===============

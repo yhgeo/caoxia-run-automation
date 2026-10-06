@@ -627,6 +627,53 @@ function isSafetySheet() {
 
 ---
 
+### 22. ★ 收尾必须恢复自动息屏（`svc power stayon` 开了要关）（2026-10-06）
+
+**症状**：每次自动化跑完，手机（插着电）屏幕**一直亮着不熄**。
+
+**成因**：`ensureScreenOn()` 为了防息屏，执行了
+
+```sh
+svc power stayon true      # 插电时常亮
+```
+
+……但**流程结束从来没恢复过**。这是个典型的「开了不关」资源泄漏 ——
+和 §20 的录屏残留是同一类错误。
+
+**修法**：新增 `restoreScreenAutoOff()`，放在 `run()` 的 `finally` 里：
+
+```js
+function restoreScreenAutoOff(delayMs) {
+    var wait = (delayMs == null) ? 3000 : delayMs;
+    if (wait > 0) sleep(wait);
+    sh("svc power stayon false");
+    log("🔅 已恢复自动息屏（stayon false，系统按超时正常熄屏）");
+}
+```
+
+```js
+} finally {
+    R.stop();
+    U.releaseLock();
+    try { U.restoreScreenAutoOff(C.CFG.screenOffDelayMs); } catch (e3) { }
+}
+```
+
+两个设计决定：
+
+| 决定 | 原因 |
+| --- | --- |
+| 用 `stayon false`，**不用** `input keyevent KEYCODE_SLEEP` | 前者只是关掉「充电常亮」，系统仍按用户设的息屏超时正常熄屏；后者会在用户正看手机时**突然黑屏**，太粗暴 |
+| 放 `finally`，不放 `main()` 末尾 | `main()` 有多处中途 `return`（解锁失败 / FakeLoc 启动失败 / 没跑起来），放末尾会漏掉这些分支 |
+| 默认延迟 3s（`CFG.screenOffDelayMs`） | 跑完立刻关常亮，录屏/截图可能还没落盘就黑了 |
+
+> 💡 通用教训：**任何「为了一次性任务临时改系统设置」的操作，都必须配对恢复，
+> 并且恢复要写在 `finally` 里**。这类 bug 不会让流程失败，只会留下静默的副作用，
+> 往往要等到用户抱怨才发现（`stayon`、录屏、`screen_off_timeout`、
+> 输入法、亮度、音量、勿扰模式都是同类高危项）。
+
+---
+
 ## 八、常见问题
 
 ### Q1：脚本运行时，步骤之间是固定等待还是靠识别元素？

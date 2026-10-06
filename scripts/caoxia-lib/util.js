@@ -152,6 +152,26 @@ function ensureScreenOn() {
     return unlocked;
 }
 
+/**
+ * 恢复系统的自动息屏（流程结束后调用）。
+ *
+ * ⚠️ 与 ensureScreenOn() 里的 `svc power stayon true` **必须成对出现**。
+ *    只开不关的话，跑完后插着电的手机永远不熄屏（用户实测反馈）。
+ *
+ * 用 `stayon false` 而不是 `input keyevent KEYCODE_SLEEP`：
+ *   前者只是把「充电常亮」关掉，系统仍按用户的息屏超时正常熄屏，
+ *   不会在用户正拿着手机看的时候突然黑屏；后者太粗暴。
+ *
+ * @param delayMs 先等待再熄屏。跑完立刻关常亮会导致录屏/截图还没落盘就黑了，
+ *                所以给录制收尾留一点时间（默认 3s）。
+ */
+function restoreScreenAutoOff(delayMs) {
+    var wait = (delayMs == null) ? 3000 : delayMs;
+    if (wait > 0) sleep(wait);
+    sh("svc power stayon false");
+    log("🔅 已恢复自动息屏（stayon false，系统按超时正常熄屏）");
+}
+
 /** 确保 AutoX 的无障碍服务开着（root 可直接改 secure settings） */
 function ensureAccessibility() {
     var cur = trim(sh("settings get secure enabled_accessibility_services"));
@@ -236,6 +256,7 @@ module.exports = {
     acquireLock: acquireLock,
     releaseLock: releaseLock,
     ensureScreenOn: ensureScreenOn,
+    restoreScreenAutoOff: restoreScreenAutoOff,
     dismissKeyguard: dismissKeyguard,
     isKeyguardShowing: isKeyguardShowing,
     ensureAccessibility: ensureAccessibility,

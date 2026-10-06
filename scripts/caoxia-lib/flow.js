@@ -162,6 +162,11 @@ function run() {
     } finally {
         R.stop();
         U.releaseLock();
+        // ★ 恢复系统自动息屏：ensureScreenOn() 开了 `svc power stayon true`，
+        //   只开不关的话跑完后插电的手机永远亮着（用户反馈）。放 finally 里
+        //   保证异常/中途 return 也能恢复。
+        try { U.restoreScreenAutoOff(C.CFG.screenOffDelayMs); } catch (e3) { }
+        U.log("=== 已退出，屏幕将按系统超时自动熄屏 ===");
     }
 }
 
